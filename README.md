@@ -25,8 +25,6 @@ Web 管理界面 → 配置 → 音频/视频 →「Sunshine Mod · 本机桌面
 配置键：`macos_hide_cursor = enabled/disabled`、`macos_dock_position = 0/2/3/4`（保持/底部/左侧/右侧）。
 SCK 不采集指针的行为独立于本机指针可见性。
 
-待办：Web 界面配置推流期间的屏幕分辨率，并在结束后恢复；本次不实现。
-
 ## 当前验证范围
 
 Apple Silicon、macOS 27、1080p / 60fps H.264，源屏幕可为 4K HiDPI。其他平台继承上游源码，但本派生改动没有在 Windows / Linux 验证；不把这些平台标为已支持的新发行版。
