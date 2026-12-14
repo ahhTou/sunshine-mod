@@ -40,6 +40,7 @@
     "options": {
       "macos_hide_cursor": "disabled",
       "macos_dock_position": 0,
+      "macos_mirror_displays": "disabled",
       "audio_sink": "",
       "virtual_sink": "",
       "stream_audio": "enabled",

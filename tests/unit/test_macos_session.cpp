@@ -6,7 +6,12 @@
 // test includes
 #include "../tests_common.h"
 
+// standard includes
+#include <string>
+#include <vector>
+
 // local includes
+#include "src/platform/macos/session_mirror.h"
 #include "src/platform/macos/session_state.h"
 
 namespace {
@@ -19,6 +24,9 @@ namespace {
     int moves = 0;  ///< 程序坞调整次数。
     int restores = 0;  ///< 程序坞恢复次数。
     int position = 0;  ///< 目标位置。
+    int mirrors = 0;  ///< 镜像调用次数。
+    int mirror_restores = 0;  ///< 取消镜像调用次数。
+    std::vector<std::string> calls;  ///< 桌面操作顺序。
 
     bool hide_cursor() override {
       ++hides;
@@ -39,10 +47,22 @@ namespace {
     void move_dock(int target) override {
       ++moves;
       position = target;
+      calls.emplace_back("dock");
     }
 
     void restore_dock() override {
       ++restores;
+      calls.emplace_back("restore_dock");
+    }
+
+    void mirror_displays() override {
+      ++mirrors;
+      calls.emplace_back("mirror");
+    }
+
+    void restore_displays() override {
+      ++mirror_restores;
+      calls.emplace_back("restore_mirror");
     }
   };
 }  // namespace
@@ -110,4 +130,51 @@ TEST(MacSessionTest, FailedHideAndInvalidDockDoNotClaimState) {
   EXPECT_EQ(desktop.hides, 2);
   EXPECT_EQ(desktop.shows, 0);
   EXPECT_EQ(desktop.moves, 0);
+}
+
+/** @brief 镜像先于程序坞调整，结束时程序坞先恢复、镜像后取消；重复通知只镜像一次。 */
+TEST(MacSessionTest, MirrorsBeforeDockAndRestoresOnce) {
+  desktop_t desktop;
+  platf::session::state_t state(desktop);
+  state.start(false, 4, true);
+  state.start(false, 4, true);
+  state.stop();
+  state.stop();
+  EXPECT_EQ(desktop.mirrors, 1);
+  EXPECT_EQ(desktop.mirror_restores, 1);
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror"}));
+}
+
+/** @brief 关闭镜像时不镜像，但结束时仍尝试清理上次遗留的镜像记录。 */
+TEST(MacSessionTest, MirrorDisabledStillCleansUp) {
+  desktop_t desktop;
+  platf::session::state_t state(desktop);
+  state.start(false, 0);
+  state.stop();
+  EXPECT_EQ(desktop.mirrors, 0);
+  EXPECT_EQ(desktop.mirror_restores, 1);
+}
+
+/** @brief 推流屏与采集一致：空或非法配置用主屏，合法数字用配置值。 */
+TEST(MacSessionMirrorTest, StreamedDisplayFollowsCaptureSelection) {
+  using platf::session::mirror::streamed_display;
+  EXPECT_EQ(streamed_display("", 2), 2u);
+  EXPECT_EQ(streamed_display("5", 2), 5u);
+  EXPECT_EQ(streamed_display("5x", 2), 2u);
+  EXPECT_EQ(streamed_display("Color LCD", 2), 2u);
+}
+
+/** @brief 只镜像不在镜像组里的其他屏幕。 */
+TEST(MacSessionMirrorTest, TargetsOtherDisplaysOutsideMirrorSets) {
+  using platf::session::mirror::targets;
+  EXPECT_EQ(targets({{2, false}, {1, false}, {3, true}}, 2, 2), (std::vector<std::uint32_t> {1}));
+  EXPECT_TRUE(targets({{2, false}}, 2, 2).empty());
+}
+
+/** @brief 推流屏不是主屏、不在线或已在镜像组时不做任何镜像。 */
+TEST(MacSessionMirrorTest, SkipsUnsafeLayouts) {
+  using platf::session::mirror::targets;
+  EXPECT_TRUE(targets({{2, false}, {1, false}}, 1, 2).empty());
+  EXPECT_TRUE(targets({{1, false}}, 2, 2).empty());
+  EXPECT_TRUE(targets({{2, true}, {1, true}, {3, false}}, 2, 2).empty());
 }

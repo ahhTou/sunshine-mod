@@ -1,6 +1,6 @@
 /**
  * @file src/platform/macos/session.mm
- * @brief 随 Sunshine 推流连接应用、恢复本机指针与程序坞设置。
+ * @brief 随 Sunshine 推流连接应用、恢复本机指针、程序坞与屏幕镜像设置。
  */
 
 // standard includes
@@ -16,6 +16,7 @@
 
 // local includes
 #include "session.h"
+#include "session_mirror.h"
 #include "session_state.h"
 #include "src/config.h"
 #include "src/logging.h"
@@ -37,8 +38,10 @@ namespace platf::session {
           get_dock_ = reinterpret_cast<get_dock_fn>(dlsym(services_, "CoreDockGetOrientationAndPinning"));
           set_dock_ = reinterpret_cast<set_dock_fn>(dlsym(services_, "CoreDockSetOrientationAndPinning"));
         }
-        auto path = std::filesystem::path(config::sunshine.config_file).parent_path() / "session-dock.plist";
+        auto directory = std::filesystem::path(config::sunshine.config_file).parent_path();
+        auto path = directory / "session-dock.plist";
         path_ = [[NSString alloc] initWithUTF8String:path.c_str()];
+        mirror_ = std::make_unique<mirror::native_t>((directory / "session-mirror.plist").string());
       }
 
       /** @brief 释放动态库；指针与程序坞已由状态机恢复。 */
@@ -128,6 +131,14 @@ namespace platf::session {
         BOOST_LOG(warning) << "程序坞恢复未完成，保留记录供下次启动重试";
       }
 
+      void mirror_displays() override {
+        mirror_->apply(config::video.output_name);
+      }
+
+      void restore_displays() override {
+        mirror_->restore();
+      }
+
     private:
       using connection_fn = int (*)();  ///< 默认窗口服务器连接。
       using property_fn = CGError (*)(int, int, CFStringRef, CFTypeRef);  ///< 连接属性设置。
@@ -140,6 +151,7 @@ namespace platf::session {
       get_dock_fn get_dock_ = nullptr;  ///< 查询函数。
       set_dock_fn set_dock_ = nullptr;  ///< 设置函数。
       NSString *path_ = nil;  ///< 原程序坞位置恢复记录。
+      std::unique_ptr<mirror::native_t> mirror_;  ///< 屏幕镜像及其恢复记录。
     };
 
     std::mutex mutex;  ///< 串行化连接通知与停止请求。
@@ -157,11 +169,12 @@ namespace platf::session {
               native_desktop_t desktop;
               state_t state(desktop);
               desktop.restore_dock();
+              desktop.restore_displays();
               std::unique_lock lock(mutex);
               bool applied = false;
               while (!quitting) {
                 if (streaming && !applied) {
-                  state.start(config::video.macos_hide_cursor, config::video.macos_dock_position);
+                  state.start(config::video.macos_hide_cursor, config::video.macos_dock_position, config::video.macos_mirror_displays);
                 } else if (!streaming && applied) {
                   state.stop();
                 }

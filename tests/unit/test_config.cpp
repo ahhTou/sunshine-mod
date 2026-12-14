@@ -297,3 +297,13 @@ TEST(ConfigParsingTest, MacDesktopSettingsValidateDockPosition) {
   config::video.macos_hide_cursor = original_hide;
   config::video.macos_dock_position = original_dock;
 }
+
+/** @brief 屏幕镜像选项默认关闭，可单独开启。 */
+TEST(ConfigParsingTest, MacMirrorDisplaysOption) {
+  auto original = config::video.macos_mirror_displays;
+  config::apply_config_for_test("macos_mirror_displays = enabled\n");
+  EXPECT_TRUE(config::video.macos_mirror_displays);
+  config::apply_config_for_test("macos_mirror_displays = disabled\n");
+  EXPECT_FALSE(config::video.macos_mirror_displays);
+  config::video.macos_mirror_displays = original;
+}

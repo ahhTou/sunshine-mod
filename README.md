@@ -21,8 +21,9 @@ Web 管理界面 → 配置 → 音频/视频 →「Sunshine Mod · 本机桌面
 - 保存并应用后，在下一次推流生效。多个客户端共享一轮桌面设置；正常退出同步恢复。
 - 程序坞原位置写入当前配置文件旁的 `session-dock.plist`；异常退出后下次启动恢复。写入失败时不修改程序坞。
 - 使用 macOS 私有桌面接口；系统升级后可能失效，不影响推流本身。不需要独立 MoonSession 或电源断言轮询。
+- 推流期间把其他屏幕设为推流屏的镜像（默认关闭）：窗口随之并到推流屏，断开后取消镜像、窗口回到原屏幕。只用公开的 Quartz Display Services 接口，详见 [sunshine-mod/SESSION.md](sunshine-mod/SESSION.md)。
 
-配置键：`macos_hide_cursor = enabled/disabled`、`macos_dock_position = 0/2/3/4`（保持/底部/左侧/右侧）。
+配置键：`macos_hide_cursor = enabled/disabled`、`macos_dock_position = 0/2/3/4`（保持/底部/左侧/右侧）、`macos_mirror_displays = enabled/disabled`。
 SCK 不采集指针的行为独立于本机指针可见性。
 
 ## 当前验证范围

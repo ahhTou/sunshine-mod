@@ -1,6 +1,6 @@
 # 推流桌面设置
 
-> 2026-10-28 · 指针与程序坞功能已部署，本机独立 MoonSession 已卸载；切换前已通过 macOS 权限、采集自检及真实桌面检查。
+> 2026-12-14 · 新增推流期间镜像其他屏幕（§屏幕镜像）。2026-10-28 · 指针与程序坞功能已部署，本机独立 MoonSession 已卸载；切换前已通过 macOS 权限、采集自检及真实桌面检查。
 
 ## 行为
 
@@ -13,9 +13,20 @@
 
 隐藏真实指针与 SCK 的 `showsCursor = NO` 是两个独立行为。实现使用现有 macOS 私有接口，失效时保留推流；桌面模块独立于采集器，不通过电源断言猜测会话状态，不安装独立 LaunchAgent。
 
+## 屏幕镜像
+
+`macos_mirror_displays`（默认 `disabled`）：第一个连接开始时，把推流屏以外的屏幕设为推流屏的镜像，整个系统只剩一块桌面，窗口自然并到推流屏；最后一个连接结束时取消镜像。
+
+- 为什么不关内屏：关屏要用私有的 `CGSConfigureDisplayEnabled`，进程退出不会自动恢复，出错时屏幕黑掉不好找回。镜像只用公开的 `CGConfigureDisplayMirrorOfDisplay`（`kCGConfigureForSession`），即使没恢复，屏幕也还亮着，在系统设置里取消镜像即可。
+- 本机实测（2026-12-14，MacBook 内屏 + 4K 外接屏，推流中）：镜像约 0.4 秒生效；推流屏保持 3840×2160@120，Sunshine 采集不重新初始化；内屏上可见窗口并到推流屏，取消镜像后窗口回到原位置（逐像素一致），内屏的位置和分辨率也由系统恢复。
+- 只在推流屏就是主屏时镜像：输入的指针范围在采集初始化时算好，镜像若改变主屏或推流屏坐标，鼠标会偏。镜像后核对推流屏位置和主屏，变了就立即撤回。
+- 推流屏或其他屏幕已在镜像组里（用户自己设的镜像）时不接管。
+- 镜像前先把每块屏幕的位置和分辨率写入配置目录的 `session-mirror.plist`，写不进去就不镜像；启动时、每次开始前先按遗留记录恢复。恢复时只取消记录里、且仍在镜像的屏幕；已拔掉的屏幕跳过；位置或分辨率没被系统恢复时按记录补设。
+- 已知限制：隐藏 / 关到托盘的窗口（如微信、Slack 主窗口）坐标不会被系统改动，镜像期间再调出来时由系统决定放在哪。
+
 ## 上游接入范围
 
-新增 `src/platform/macos/session*` 模块和独立 `MacSessionSettings.vue`。上游文件仅增加配置字段、解析/默认值、macOS 构建清单，以及平台初始化、首个连接/最后断开的回调接入。其他平台没有新的桌面行为，不重写原设置页面。
+新增 `src/platform/macos/session*`（含 `session_mirror.*`）模块和独立 `MacSessionSettings.vue`。上游文件仅增加配置字段、解析/默认值、macOS 构建清单，以及平台初始化、首个连接/最后断开的回调接入。其他平台没有新的桌面行为，不重写原设置页面。
 
 ## 验证
 
@@ -25,6 +36,13 @@
 - 真实检查发现 CoreDock 异步更新，已改为最多等待 1 秒确认恢复，避免过早判断失败并遗留恢复记录。
 - 完整原生程序和 Web UI 构建、Runtime 打包通过。
 - 真实桌面 API 检查需显式运行；默认跳过，且检测到正在采集或指针已被其他程序隐藏时也跳过：
+
+真实屏幕镜像检查同样默认跳过，至少两块屏且没有已有镜像时才运行，会让屏幕闪一下：
+
+```sh
+SUNSHINE_MOD_MIRROR_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine \
+  --gtest_filter='MacSessionMirrorNativeTest.*'
+```
 
 ```sh
 SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine \

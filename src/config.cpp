@@ -799,6 +799,7 @@ namespace config {
 
     false,  // macos_hide_cursor
     0,  // macos_dock_position
+    false,  // macos_mirror_displays
     {},  // capture
     false,  // fp16_sdr_gamma_encoded
     {},  // encoder
@@ -1733,6 +1734,7 @@ namespace config {
     if (video.macos_dock_position == 1) {
       video.macos_dock_position = 0;
     }
+    bool_f(vars, "macos_mirror_displays", video.macos_mirror_displays);
     string_f(vars, "capture", video.capture);
     bool_f(vars, "fp16_sdr_gamma_encoded", video.fp16_sdr_gamma_encoded);
     string_f(vars, "encoder", video.encoder);
