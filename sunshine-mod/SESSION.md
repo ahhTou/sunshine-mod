@@ -56,3 +56,15 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 2026-10-28 正式应用仍为 `~/Dev/Sunshine Mod.app`；本机启用隐藏指针及程序坞右侧，沿用此前行为。已观察到真实客户端连接、SCK + H.264 1080p 推流、系统音频采集，以及本机指针不可见、程序坞右侧；独立启动观察通过。
 
 `wang.ahhtou.moonsession` 已从 launchd 卸载，原安装目录、plist 和活动日志移入迁移备份，主服务不再依赖它。备份在 `~/Dev/remote-desktop/session-migration-20261028-123827/`。需要恢复旧桌面管理方式时运行其中 `migrate.py restore <备份目录>`：继续用已授权的当前程序、关闭新增桌面设置、恢复其他配置并重新加载 MoonSession。临时签名旧构建的权限已失效，回退不直接换回旧二进制。
+
+### 屏幕镜像待部署（2026-12-14）
+
+`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用。新构建是临时签名，替换后录屏和辅助功能授权失效、推流会断开，所以要在本机（或 UU 远程）操作：
+
+1. 确认没有客户端在推流；把 `~/Dev/Sunshine Mod.app` 备份到 `~/Dev/remote-desktop/sunshine-mod-deploy/`。
+2. 用 `ditto` 换上新构建；在 `~/.config/sunshine-mod/sunshine.conf` 加 `macos_mirror_displays = enabled`。
+3. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，重新添加 `~/Dev/Sunshine Mod.app`。
+4. 运行 `--sck-self-test` 并检查结果文件时间，再 `launchctl kickstart -k gui/$(id -u)/wang.ahhtou.sunshine`。
+5. 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
+6. 回退：换回第 1 步的备份（同样要重新授权），或在 Web 设置里关掉镜像。
+
