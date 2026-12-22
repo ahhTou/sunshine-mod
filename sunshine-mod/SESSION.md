@@ -15,7 +15,7 @@
 
 ## 屏幕镜像
 
-`macos_mirror_displays`（默认 `disabled`）：第一个连接开始时，把推流屏以外的屏幕设为推流屏的镜像，整个系统只剩一块桌面，窗口自然并到推流屏；最后一个连接结束时取消镜像。
+`macos_mirror_displays`（默认 `enabled`，2026-12-22 起；Web 设置里可关）：第一个连接开始时，把推流屏以外的屏幕设为推流屏的镜像，整个系统只剩一块桌面，窗口自然并到推流屏；最后一个连接结束时取消镜像。
 
 - 为什么不关内屏：关屏要用私有的 `CGSConfigureDisplayEnabled`，进程退出不会自动恢复，出错时屏幕黑掉不好找回。镜像只用公开的 `CGConfigureDisplayMirrorOfDisplay`（`kCGConfigureForSession`），即使没恢复，屏幕也还亮着，在系统设置里取消镜像即可。
 - 本机实测（2026-12-14，MacBook 内屏 + 4K 外接屏，推流中）：镜像约 0.4 秒生效；推流屏保持 3840×2160@120，Sunshine 采集不重新初始化；内屏上可见窗口并到推流屏，取消镜像后窗口回到原位置（逐像素一致），内屏的位置和分辨率也由系统恢复。
@@ -59,10 +59,10 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 
 ### 屏幕镜像待部署（2026-12-14）
 
-`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用。新构建是临时签名，替换后录屏和辅助功能授权失效、推流会断开，所以要在本机（或 UU 远程）操作：
+`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用；2026-12-22 默认改为开启，按最新 `main` 重新构建后再替换。新构建是临时签名，替换后录屏和辅助功能授权失效、推流会断开，所以要在本机（或 UU 远程）操作：
 
 1. 确认没有客户端在推流；把 `~/Dev/Sunshine Mod.app` 备份到 `~/Dev/remote-desktop/sunshine-mod-deploy/`。
-2. 用 `ditto` 换上新构建；在 `~/.config/sunshine-mod/sunshine.conf` 加 `macos_mirror_displays = enabled`。
+2. 用 `ditto` 换上新构建；镜像默认开启，不用改 `sunshine.conf`。
 3. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，重新添加 `~/Dev/Sunshine Mod.app`。
 4. 运行 `--sck-self-test` 并检查结果文件时间，再 `launchctl kickstart -k gui/$(id -u)/wang.ahhtou.sunshine`。
 5. 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。

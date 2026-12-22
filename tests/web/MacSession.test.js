@@ -32,19 +32,19 @@ describe('macOS 推流桌面设置', () => {
     wrapper.unmount()
   })
 
-  it('镜像其他屏幕默认关闭，可开启', async () => {
+  it('镜像其他屏幕默认开启，可关闭', async () => {
     const { wrapper, config } = mountSettings('macos')
-    expect(wrapper.get('#macos_mirror_displays').element.checked).toBe(false)
-    await wrapper.get('#macos_mirror_displays').setValue(true)
-    expect(config.macos_mirror_displays).toBe('enabled')
+    expect(wrapper.get('#macos_mirror_displays').element.checked).toBe(true)
+    await wrapper.get('#macos_mirror_displays').setValue(false)
+    expect(config.macos_mirror_displays).toBe('disabled')
     expect(wrapper.text()).toContain('只在推流屏是主屏时生效')
     wrapper.unmount()
   })
 
   it('呈现已经保存的配置', () => {
-    const { wrapper } = mountSettings('macos', { macos_hide_cursor: 'enabled', macos_dock_position: '4', macos_mirror_displays: 'enabled' })
+    const { wrapper } = mountSettings('macos', { macos_hide_cursor: 'enabled', macos_dock_position: '4', macos_mirror_displays: 'disabled' })
     expect(wrapper.get('#macos_hide_cursor').element.checked).toBe(true)
-    expect(wrapper.get('#macos_mirror_displays').element.checked).toBe(true)
+    expect(wrapper.get('#macos_mirror_displays').element.checked).toBe(false)
     expect(wrapper.get('#macos_dock_position').element.value).toBe('4')
     wrapper.unmount()
   })

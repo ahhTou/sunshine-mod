@@ -799,7 +799,7 @@ namespace config {
 
     false,  // macos_hide_cursor
     0,  // macos_dock_position
-    false,  // macos_mirror_displays
+    true,  // macos_mirror_displays
     {},  // capture
     false,  // fp16_sdr_gamma_encoded
     {},  // encoder
