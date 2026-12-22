@@ -49,7 +49,7 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
   --gtest_filter='MacSessionNativeTest.*'
 ```
 
-实际服务切换前先为候选应用授予录屏、辅助功能权限，并运行 `--sck-self-test`；检查结果文件时间，不能接受上轮残留结果。临时签名的不同构建可能需要重新授权；若系统开关开启却提示代码签名要求不匹配，应由用户在系统设置中移除旧条目，重新添加这份应用，不能改 TCC 数据库绕过。
+实际服务切换前先为候选应用授予录屏、辅助功能权限，并运行 `--sck-self-test`；检查结果文件时间，不能接受上轮残留结果。2026-12-22 起 `build-macos.sh` 用本机长期证书签名（`sign-macos.sh`），系统按 Bundle ID + 证书认应用，授权一次后换版本不用再授权；临时（ad-hoc）签名的构建每次都要重新授权；若系统开关开启却提示代码签名要求不匹配，应由用户在系统设置中移除旧条目，重新添加这份应用，不能改 TCC 数据库绕过。
 
 ## 本机部署记录
 
@@ -59,12 +59,12 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 
 ### 屏幕镜像待部署（2026-12-14）
 
-`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用；2026-12-22 默认改为开启，按最新 `main` 重新构建后再替换。新构建是临时签名，替换后录屏和辅助功能授权失效、推流会断开，所以要在本机（或 UU 远程）操作：
+`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用；2026-12-22 默认改为开启，按最新 `main` 重新构建后再替换。新构建改用固定签名，和旧版的临时签名不是同一身份，所以还要最后授权一次；替换时推流会断开，要在本机（或 UU 远程）操作：
 
-1. 确认没有客户端在推流；把 `~/Dev/Sunshine Mod.app` 备份到 `~/Dev/remote-desktop/sunshine-mod-deploy/`。
-2. 用 `ditto` 换上新构建；镜像默认开启，不用改 `sunshine.conf`。
-3. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，重新添加 `~/Dev/Sunshine Mod.app`。
-4. 运行 `--sck-self-test` 并检查结果文件时间，再 `launchctl kickstart -k gui/$(id -u)/wang.ahhtou.sunshine`。
+1. 候选应用已放在 `~/Dev/sunshine-mod-next/Sunshine Mod.app`，镜像默认开启，不用改 `sunshine.conf`。
+2. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，添加上面这份候选应用并打开开关。
+3. 运行 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh`：等候选应用自检通过、确认没有客户端在推流后，备份旧版、替换并重启；异常时自动退回旧版。日志 `switch-mirror.log`。
+4. 删掉候选目录 `~/Dev/sunshine-mod-next`。
 5. 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
 6. 回退：换回第 1 步的备份（同样要重新授权），或在 Web 设置里关掉镜像。
 

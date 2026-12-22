@@ -16,5 +16,5 @@ BRANCH=sunshine-mod BUILD_VERSION=0.1.0 cmake -S . -B "$BUILD_DIR" -G Ninja \
   -DSUNSHINE_PUBLISHER_ISSUE_URL=https://github.com/ahhTou/sunshine-mod/issues "$@"
 cmake --build "$BUILD_DIR" --target web-ui
 cmake --build "$BUILD_DIR" --target sunshine -j "${SUNSHINE_MOD_BUILD_JOBS:-4}"
-codesign --force --sign - "$BUILD_DIR/SunshineMod.app"
+sunshine-mod/sign-macos.sh "$BUILD_DIR/SunshineMod.app"
 printf '已构建：%s/SunshineMod.app\n' "$BUILD_DIR"
