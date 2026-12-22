@@ -2109,9 +2109,19 @@ namespace stream {
     while (current_time - start_time < config::stream.ping_timeout) {
       auto delta_time = current_time - start_time;
 
-      auto msg_opt = messages->pop(config::stream.ping_timeout - delta_time);
+      // Wake up regularly so a client that already disconnected doesn't hold the session for the whole timeout
+      auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(config::stream.ping_timeout - delta_time);
+      auto msg_opt = messages->pop(std::min(remaining, std::chrono::milliseconds {200}));
       if (!msg_opt) {
-        break;
+        if (session->shutdown_event->peek()) {
+          BOOST_LOG(info) << "Session stopped before the initial ping"sv;
+          return -1;
+        }
+        if (!messages->running()) {
+          break;
+        }
+        current_time = std::chrono::steady_clock::now();
+        continue;
       }
 
       TUPLE_2D_REF(recv_peer, msg, *msg_opt);

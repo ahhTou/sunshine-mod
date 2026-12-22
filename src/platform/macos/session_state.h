@@ -87,8 +87,9 @@ namespace platf::session {
       }
       release_cursor();
       paused_ = false;
-      desktop_.restore_dock();
+      // 先还原屏幕：程序坞恢复较慢，而且要按还原后的桌面摆放。
       desktop_.restore_displays();
+      desktop_.restore_dock();
       active_ = false;
     }
 

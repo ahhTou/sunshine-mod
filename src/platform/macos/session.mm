@@ -119,7 +119,8 @@ namespace platf::session {
         }
         set_dock_(orientation, pinning);
         // CoreDock 更新是异步的，不能在设置后的第一次查询就判定恢复失败。
-        for (int attempt = 0; attempt < 40; ++attempt) {
+        // 刚切换过屏幕时可能超过 1 秒，此时屏幕已经还原，多等几秒不影响使用。
+        for (int attempt = 0; attempt < 160; ++attempt) {
           int actual = 0, actual_pin = 0;
           get_dock_(&actual, &actual_pin);
           if (actual == orientation && actual_pin == pinning) {
@@ -155,7 +156,7 @@ namespace platf::session {
     };
 
     /** @brief 断开后保留屏幕布局的时间；客户端换传输方式会先断开再重连，每次切换镜像都会闪屏。 */
-    constexpr auto reconnect_grace = std::chrono::seconds(15);
+    constexpr auto reconnect_grace = std::chrono::seconds(5);
 
     std::mutex mutex;  ///< 串行化连接通知与停止请求。
     std::condition_variable changed;  ///< 唤醒桌面设置线程。
@@ -171,8 +172,8 @@ namespace platf::session {
             @autoreleasepool {
               native_desktop_t desktop;
               state_t state(desktop);
-              desktop.restore_dock();
               desktop.restore_displays();
+              desktop.restore_dock();
               std::unique_lock lock(mutex);
               bool applied = false;
               bool pending = false;

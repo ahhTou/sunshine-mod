@@ -132,7 +132,7 @@ TEST(MacSessionTest, FailedHideAndInvalidDockDoNotClaimState) {
   EXPECT_EQ(desktop.moves, 0);
 }
 
-/** @brief 镜像先于程序坞调整，结束时程序坞先恢复、镜像后取消；重复通知只镜像一次。 */
+/** @brief 镜像先于程序坞调整，结束时先取消镜像、再恢复程序坞；重复通知只镜像一次。 */
 TEST(MacSessionTest, MirrorsBeforeDockAndRestoresOnce) {
   desktop_t desktop;
   platf::session::state_t state(desktop);
@@ -142,7 +142,7 @@ TEST(MacSessionTest, MirrorsBeforeDockAndRestoresOnce) {
   state.stop();
   EXPECT_EQ(desktop.mirrors, 1);
   EXPECT_EQ(desktop.mirror_restores, 1);
-  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror"}));
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_mirror", "restore_dock"}));
 }
 
 /** @brief 断开后很快重连不重复镜像或移动程序坞，指针立即还回并在重连后再次隐藏。 */
@@ -165,7 +165,7 @@ TEST(MacSessionTest, QuickReconnectKeepsDisplays) {
   state.pause();
   state.stop();
   EXPECT_EQ(desktop.shows, desktop.hides);
-  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror"}));
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_mirror", "restore_dock"}));
 }
 
 /** @brief 等待重连期间改了设置，重连时先恢复再按新设置应用。 */
@@ -175,7 +175,7 @@ TEST(MacSessionTest, ReconnectWithChangedSettingsReapplies) {
   state.start(false, 4, true);
   state.pause();
   state.start(false, 3, false);
-  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror", "dock"}));
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_mirror", "restore_dock", "dock"}));
   EXPECT_EQ(desktop.position, 3);
 }
 
