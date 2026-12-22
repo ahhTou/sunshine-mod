@@ -33,18 +33,25 @@ namespace platf::session {
         desktop_(desktop) {}
 
     /**
-     * @brief 推流开始，重复通知不会覆盖原位置或累加隐藏计数。
+     * @brief 推流开始；断开后很快重连且设置未变时沿用现有桌面，重复通知不会覆盖原位置或累加隐藏计数。
      *
      * @param hide 是否隐藏本机指针。
      * @param dock 程序坞位置。
      * @param mirror 是否把其他屏幕镜像到推流屏。
      */
     void start(bool hide, int dock, bool mirror = false) {
+      if (paused_ && (dock != dock_ || mirror != mirror_)) {
+        stop();
+      }
+      hide_ = active_ && !paused_ ? hide_ : hide;
+      paused_ = false;
       if (active_) {
+        tick();
         return;
       }
       active_ = true;
-      hide_ = hide;
+      dock_ = dock;
+      mirror_ = mirror;
       // 先镜像，程序坞再按合并后的桌面调整位置。
       if (mirror) {
         desktop_.mirror_displays();
@@ -57,31 +64,49 @@ namespace platf::session {
 
     /** @brief 处理其他程序重新显示指针的情况，记录本进程每次成功隐藏。 */
     void tick() {
-      if (active_ && hide_ && (hidden_ == 0 || desktop_.cursor_visible())) {
+      if (active_ && !paused_ && hide_ && (hidden_ == 0 || desktop_.cursor_visible())) {
         if (desktop_.hide_cursor()) {
           ++hidden_;
         }
       }
     }
 
-    /** @brief 最后一个连接结束或程序退出时恢复，重复调用安全。 */
+    /** @brief 最后一个连接结束：立即还回指针，屏幕和程序坞先保留，避免马上重连时来回切换。 */
+    void pause() {
+      if (!active_) {
+        return;
+      }
+      paused_ = true;
+      release_cursor();
+    }
+
+    /** @brief 宽限期结束或程序退出时全部恢复，重复调用安全。 */
     void stop() {
       if (!active_) {
         return;
       }
-      while (hidden_ > 0) {
-        desktop_.show_cursor();
-        --hidden_;
-      }
+      release_cursor();
+      paused_ = false;
       desktop_.restore_dock();
       desktop_.restore_displays();
       active_ = false;
     }
 
   private:
+    /** @brief 配平本进程持有的隐藏计数。 */
+    void release_cursor() {
+      while (hidden_ > 0) {
+        desktop_.show_cursor();
+        --hidden_;
+      }
+    }
+
     desktop_t &desktop_;  ///< 系统操作。
     bool active_ = false;  ///< 是否已经应用本轮设置。
+    bool paused_ = false;  ///< 连接已断开，正等待重连或宽限期结束。
     bool hide_ = false;  ///< 本轮是否启用本机隐藏。
+    int dock_ = 0;  ///< 本轮程序坞位置设置。
+    bool mirror_ = false;  ///< 本轮镜像设置。
     unsigned hidden_ = 0;  ///< 本进程成功持有的隐藏计数。
   };
 }  // namespace platf::session

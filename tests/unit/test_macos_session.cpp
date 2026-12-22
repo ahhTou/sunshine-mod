@@ -145,6 +145,40 @@ TEST(MacSessionTest, MirrorsBeforeDockAndRestoresOnce) {
   EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror"}));
 }
 
+/** @brief 断开后很快重连不重复镜像或移动程序坞，指针立即还回并在重连后再次隐藏。 */
+TEST(MacSessionTest, QuickReconnectKeepsDisplays) {
+  desktop_t desktop;
+  platf::session::state_t state(desktop);
+  state.pause();
+  EXPECT_EQ(desktop.shows, 0);
+  state.start(true, 4, true);
+  for (int i = 0; i < 3; ++i) {
+    state.pause();
+    EXPECT_EQ(desktop.shows, i + 1);
+    desktop.visible = true;
+    state.tick();
+    EXPECT_EQ(desktop.hides, i + 1);
+    state.start(true, 4, true);
+    EXPECT_EQ(desktop.hides, i + 2);
+  }
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock"}));
+  state.pause();
+  state.stop();
+  EXPECT_EQ(desktop.shows, desktop.hides);
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror"}));
+}
+
+/** @brief 等待重连期间改了设置，重连时先恢复再按新设置应用。 */
+TEST(MacSessionTest, ReconnectWithChangedSettingsReapplies) {
+  desktop_t desktop;
+  platf::session::state_t state(desktop);
+  state.start(false, 4, true);
+  state.pause();
+  state.start(false, 3, false);
+  EXPECT_EQ(desktop.calls, (std::vector<std::string> {"mirror", "dock", "restore_dock", "restore_mirror", "dock"}));
+  EXPECT_EQ(desktop.position, 3);
+}
+
 /** @brief 关闭镜像时不镜像，但结束时仍尝试清理上次遗留的镜像记录。 */
 TEST(MacSessionTest, MirrorDisabledStillCleansUp) {
   desktop_t desktop;

@@ -61,6 +61,7 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 
 22:36 用 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh` 切到固定签名的新版，自检的录屏和辅助功能都通过，镜像默认开启。首次切换时 `plutil -replace ProgramArguments.0` 实际是插入，旧路径被当成配置文件参数，没读到 `sunshine.conf`；22:37 改为整个数组替换后恢复，脚本已修正并检查参数个数。
 
+- 首次真实连接（22:39–22:40）暴露闪屏：客户端一分多钟内断开重连 6 次，每次都取消又重建镜像。已改为断开后保留屏幕布局 15 秒，期间重连不切换（指针立即还回）；切换屏幕时也不再占着会话锁，避免卡住连接和断开。状态机测试已覆盖，真实重连待验证。
 - 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
 - 回退：用 `sunshine-mod-deploy/plist-*.before` 还原 LaunchAgent 并重新加载（旧版条目已删，需重新授权），或在 Web 设置里关掉镜像。
 - 验证通过后删掉旧版 `~/Dev/Sunshine Mod.app` 和候选目录 `~/Dev/sunshine-mod-next`。

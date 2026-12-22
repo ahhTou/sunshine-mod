@@ -154,6 +154,9 @@ namespace platf::session {
       std::unique_ptr<mirror::native_t> mirror_;  ///< 屏幕镜像及其恢复记录。
     };
 
+    /** @brief 断开后保留屏幕布局的时间；客户端换传输方式会先断开再重连，每次切换镜像都会闪屏。 */
+    constexpr auto reconnect_grace = std::chrono::seconds(15);
+
     std::mutex mutex;  ///< 串行化连接通知与停止请求。
     std::condition_variable changed;  ///< 唤醒桌面设置线程。
     bool streaming = false;  ///< 是否至少存在一个推流会话。
@@ -172,16 +175,31 @@ namespace platf::session {
               desktop.restore_displays();
               std::unique_lock lock(mutex);
               bool applied = false;
+              bool pending = false;
+              std::chrono::steady_clock::time_point deadline;
               while (!quitting) {
-                if (streaming && !applied) {
+                const bool wanted = streaming;
+                // 切换屏幕最多要几秒，期间不能占着锁，否则连接和断开都会被卡住。
+                lock.unlock();
+                if (wanted && !applied) {
+                  pending = false;
                   state.start(config::video.macos_hide_cursor, config::video.macos_dock_position, config::video.macos_mirror_displays);
-                } else if (!streaming && applied) {
+                } else if (!wanted && applied) {
+                  state.pause();
+                  pending = true;
+                  deadline = std::chrono::steady_clock::now() + reconnect_grace;
+                } else if (pending && std::chrono::steady_clock::now() >= deadline) {
+                  pending = false;
                   state.stop();
                 }
-                applied = streaming;
+                applied = wanted;
                 state.tick();
-                changed.wait_for(lock, std::chrono::milliseconds(250));
+                lock.lock();
+                if (!quitting && streaming == applied) {
+                  changed.wait_for(lock, std::chrono::milliseconds(250));
+                }
               }
+              lock.unlock();
               state.stop();
             }
           }) {}
