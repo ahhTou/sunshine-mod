@@ -53,18 +53,14 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 
 ## 本机部署记录
 
-2026-10-28 正式应用仍为 `~/Dev/Sunshine Mod.app`；本机启用隐藏指针及程序坞右侧，沿用此前行为。已观察到真实客户端连接、SCK + H.264 1080p 推流、系统音频采集，以及本机指针不可见、程序坞右侧；独立启动观察通过。
+正式应用 2026-12-22 起为 `/Applications/Sunshine Mod.app`，之前为 `~/Dev/Sunshine Mod.app`。2026-10-28：本机启用隐藏指针及程序坞右侧，沿用此前行为。已观察到真实客户端连接、SCK + H.264 1080p 推流、系统音频采集，以及本机指针不可见、程序坞右侧；独立启动观察通过。
 
 `wang.ahhtou.moonsession` 已从 launchd 卸载，原安装目录、plist 和活动日志移入迁移备份，主服务不再依赖它。备份在 `~/Dev/remote-desktop/session-migration-20261028-123827/`。需要恢复旧桌面管理方式时运行其中 `migrate.py restore <备份目录>`：继续用已授权的当前程序、关闭新增桌面设置、恢复其他配置并重新加载 MoonSession。临时签名旧构建的权限已失效，回退不直接换回旧二进制。
 
-### 屏幕镜像待部署（2026-12-14）
+### 屏幕镜像（2026-12-22 已切换，待真实推流验证）
 
-`603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用；2026-12-22 默认改为开启，按最新 `main` 重新构建后再替换。新构建改用固定签名，和旧版的临时签名不是同一身份，所以还要最后授权一次；替换时推流会断开，要在本机（或 UU 远程）操作：
+22:36 用 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh` 切到固定签名的新版，自检的录屏和辅助功能都通过，镜像默认开启。首次切换时 `plutil -replace ProgramArguments.0` 实际是插入，旧路径被当成配置文件参数，没读到 `sunshine.conf`；22:37 改为整个数组替换后恢复，脚本已修正并检查参数个数。
 
-1. 新版装在 `/Applications/Sunshine Mod.app`（以后都装这里），镜像默认开启，不用改 `sunshine.conf`；旧版留在 `~/Dev/Sunshine Mod.app`。
-2. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，添加 `/Applications` 里的这份并打开开关。
-3. 运行 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh`：等新版自检通过、确认没有客户端在推流后，把 LaunchAgent 改为启动新版并重新加载；异常时自动还原服务配置。日志 `switch-mirror.log`。
-4. 真实推流验证通过后，删掉 `~/Dev/sunshine-mod-next` 和旧版。
-5. 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
-6. 回退：用 `sunshine-mod-deploy/plist-*.before` 还原 LaunchAgent 并重新加载（旧版条目已删，需重新授权），或在 Web 设置里关掉镜像。
-
+- 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
+- 回退：用 `sunshine-mod-deploy/plist-*.before` 还原 LaunchAgent 并重新加载（旧版条目已删，需重新授权），或在 Web 设置里关掉镜像。
+- 验证通过后删掉旧版 `~/Dev/Sunshine Mod.app` 和候选目录 `~/Dev/sunshine-mod-next`。
