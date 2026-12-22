@@ -61,10 +61,10 @@ SUNSHINE_MOD_DESKTOP_TEST=1 cmake-build-sunshine-mod-upgrade/tests/test_sunshine
 
 `603eef7f` 已构建到 `cmake-build-sunshine-mod-upgrade/SunshineMod.app`，尚未替换正式应用；2026-12-22 默认改为开启，按最新 `main` 重新构建后再替换。新构建改用固定签名，和旧版的临时签名不是同一身份，所以还要最后授权一次；替换时推流会断开，要在本机（或 UU 远程）操作：
 
-1. 候选应用已放在 `~/Dev/sunshine-mod-next/Sunshine Mod.app`，镜像默认开启，不用改 `sunshine.conf`。
-2. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，添加上面这份候选应用并打开开关。
-3. 运行 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh`：等候选应用自检通过、确认没有客户端在推流后，备份旧版、替换并重启；异常时自动退回旧版。日志 `switch-mirror.log`。
-4. 删掉候选目录 `~/Dev/sunshine-mod-next`。
+1. 新版装在 `/Applications/Sunshine Mod.app`（以后都装这里），镜像默认开启，不用改 `sunshine.conf`；旧版留在 `~/Dev/Sunshine Mod.app`。
+2. 系统设置「屏幕与系统录音」「辅助功能」里删掉 Sunshine Mod 旧条目，添加 `/Applications` 里的这份并打开开关。
+3. 运行 `~/Dev/remote-desktop/sunshine-mod-deploy/switch-mirror.sh`：等新版自检通过、确认没有客户端在推流后，把 LaunchAgent 改为启动新版并重新加载；异常时自动还原服务配置。日志 `switch-mirror.log`。
+4. 真实推流验证通过后，删掉 `~/Dev/sunshine-mod-next` 和旧版。
 5. 真实推流验证：内屏窗口并到推流屏、鼠标点击位置不偏、断开后窗口回到内屏、`session-mirror.plist` 已删除；日志有「已把 N 块屏幕设为推流屏的镜像」「已取消…镜像」。
-6. 回退：换回第 1 步的备份（同样要重新授权），或在 Web 设置里关掉镜像。
+6. 回退：用 `sunshine-mod-deploy/plist-*.before` 还原 LaunchAgent 并重新加载（旧版条目已删，需重新授权），或在 Web 设置里关掉镜像。
 
